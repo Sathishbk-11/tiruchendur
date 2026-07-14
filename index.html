@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiruchendur Trip — Expense Log</title>
+<style>
+  :root {
+    --bg: #FFF6EC;
+    --surface: #FFFFFF;
+    --border: #F0DCC4;
+    --ink: #2B1E17;
+    --ink-soft: #8A7867;
+    --saffron: #F2711C;
+    --saffron-dark: #D9530A;
+    --magenta: #D6337B;
+    --purple: #7C3AED;
+    --teal: #0F9E8E;
+    --gold: #F0A500;
+    --blue: #2563EB;
+    --green: #15A05A;
+    --red: #E23E3E;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(124,58,237,0.10), transparent 45%),
+      radial-gradient(circle at 0% 20%, rgba(242,113,28,0.12), transparent 40%),
+      var(--bg);
+    color: var(--ink);
+    padding-bottom: 40px;
+  }
+  header {
+    padding: 22px 16px 20px;
+    background: linear-gradient(120deg, var(--saffron-dark) 0%, var(--magenta) 55%, var(--purple) 100%);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 4px 18px rgba(214,51,123,0.25);
+  }
+  header h1 {
+    font-size: 19px;
+    margin: 0 0 3px;
+    letter-spacing: -0.2px;
+    color: #fff;
+  }
+  header p {
+    margin: 0;
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.88);
+  }
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+  /* Summary */
+  .summary {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .summary .total {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #241735 0%, #4A1942 55%, #7C1F3D 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 6px 20px rgba(76,25,66,0.25);
+  }
+  .summary .total .label { font-size: 12px; opacity: 0.75; }
+  .summary .total .value { font-size: 28px; font-weight: 700; margin-top: 2px; }
+  .card {
+    border-radius: var(--radius);
+    padding: 12px;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+  }
+  .card .label { font-size: 11.5px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.3px; }
+  .card .value { font-size: 18px; font-weight: 700; margin-top: 3px; }
+  .card.gpay { background: linear-gradient(135deg, #2563EB, #3B82F6); }
+  .card.cash { background: linear-gradient(135deg, #0F9E8E, #34C9A3); }
+  .card.collected { background: linear-gradient(135deg, #F0A500, #F2711C); }
+  .card.remaining-ok { background: linear-gradient(135deg, #15A05A, #22C56E); }
+  .card.remaining-over { background: linear-gradient(135deg, #E23E3E, #C22A5A); }
+
+  details.breakdown {
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  details.breakdown summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--magenta);
+    list-style: none;
+  }
+  details.breakdown summary::-webkit-details-marker { display: none; }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    padding: 6px 0;
+    border-top: 1px solid var(--border);
+  }
+  .breakdown-row:first-of-type { border-top: none; margin-top: 8px; }
+
+  /* Form */
+  form {
+    position: relative;
+    z-index: 0;
+    overflow: hidden;
+    margin-top: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 3px 14px rgba(214,51,123,0.06);
+  }
+  form::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 320'%3E%3Cg fill='%23D9530A'%3E%3Crect x='38' y='262' width='124' height='38'/%3E%3Crect x='52' y='232' width='96' height='30'/%3E%3Crect x='64' y='206' width='72' height='26'/%3E%3Crect x='75' y='183' width='50' height='23'/%3E%3Crect x='84' y='161' width='32' height='22'/%3E%3Crect x='90' y='140' width='20' height='21'/%3E%3Cpath d='M82,140 L100,98 L118,140 Z'/%3E%3Ccircle cx='100' cy='90' r='9'/%3E%3Crect x='96' y='66' width='8' height='24'/%3E%3Ccircle cx='100' cy='62' r='5'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center 90px;
+    background-size: 260px 416px;
+    opacity: 0.09;
+  }
+  form > * { position: relative; z-index: 1; }
+  form h2 {
+    font-size: 14.5px;
+    margin: 0 0 12px;
+    color: var(--magenta);
+    font-weight: 700;
+  }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  input, select {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--magenta);
+    box-shadow: 0 0 0 3px rgba(214,51,123,0.12);
+  }
+  .toggle-group { display: flex; gap: 8px; }
+  .toggle-btn {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    background: #fff;
+    user-select: none;
+    font-weight: 600;
+    transition: transform 0.08s ease;
+  }
+  .toggle-btn:active { transform: scale(0.97); }
+  .toggle-btn.active {
+    border-color: transparent;
+    color: #fff;
+  }
+  #dayToggle .toggle-btn.active { background: linear-gradient(135deg, var(--purple), var(--magenta)); box-shadow: 0 3px 10px rgba(124,58,237,0.3); }
+  #modeToggle .toggle-btn[data-mode="GPay"].active { background: linear-gradient(135deg, var(--blue), #4F8CF7); box-shadow: 0 3px 10px rgba(37,99,235,0.3); }
+  #modeToggle .toggle-btn[data-mode="Cash"].active { background: linear-gradient(135deg, var(--green), #34C9A3); box-shadow: 0 3px 10px rgba(21,160,90,0.3); }
+  button.submit {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(120deg, var(--saffron-dark), var(--magenta));
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+    box-shadow: 0 5px 14px rgba(214,51,123,0.3);
+  }
+  button.submit:active { opacity: 0.9; transform: scale(0.99); }
+
+  /* List */
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 22px 0 8px;
+  }
+  .list-header h2 { font-size: 14.5px; margin: 0; color: var(--purple); font-weight: 700; }
+  .list-header .actions { display: flex; gap: 10px; }
+  .link-btn {
+    font-size: 12.5px;
+    color: var(--magenta);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+    font-weight: 700;
+  }
+  .entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--saffron);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .entry .left { min-width: 0; }
+  .entry .top-line {
+    font-size: 14.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entry .meta {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 4px;
+  }
+  .entry .meta .tag {
+    display: inline-block;
+    color: #fff;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .entry .right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .entry .amount { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .entry .mode {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin-top: 3px;
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+  .entry .mode.gpay { background: rgba(37,99,235,0.12); color: var(--blue); }
+  .entry .mode.cash { background: rgba(21,160,90,0.12); color: var(--green); }
+  .entry .del {
+    background: none;
+    border: none;
+    color: var(--red);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 0 0;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .empty {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    padding: 30px 10px;
+  }
+
+  /* Amount collected */
+  .advances-card {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 3px 14px rgba(240,165,0,0.08);
+  }
+  .advances-card .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .advances-card h2 { font-size: 14.5px; margin: 0; color: var(--gold); font-weight: 700; }
+  .advance-form {
+    display: flex;
+    gap: 6px;
+  }
+  .advance-form input { font-size: 14px; padding: 9px 10px; }
+  .advance-form button {
+    flex-shrink: 0;
+    background: linear-gradient(120deg, var(--gold), var(--saffron));
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 0 18px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(240,165,0,0.3);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-row">
+    <svg class="logo" width="42" height="42" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" fill="#FFF6EC" stroke="#F0A500" stroke-width="2.5"/>
+      <!-- peacock feather fan -->
+      <g transform="translate(50,54)">
+        <path d="M0,0 L-30,-38 C-24,-30 -20,-20 -22,-10 Z" fill="#0F9E8E" opacity="0.85"/>
+        <path d="M0,0 L-14,-46 C-10,-36 -8,-24 -12,-12 Z" fill="#7C3AED" opacity="0.85"/>
+        <path d="M0,0 L2,-48 C3,-36 3,-24 1,-12 Z" fill="#D6337B" opacity="0.85"/>
+        <path d="M0,0 L16,-46 C12,-36 10,-24 13,-12 Z" fill="#7C3AED" opacity="0.85"/>
+        <path d="M0,0 L30,-38 C24,-30 20,-20 22,-10 Z" fill="#0F9E8E" opacity="0.85"/>
+        <circle cx="-30" cy="-38" r="3.2" fill="#F0A500"/>
+        <circle cx="-14" cy="-46" r="3.2" fill="#F0A500"/>
+        <circle cx="2" cy="-48" r="3.2" fill="#F0A500"/>
+        <circle cx="16" cy="-46" r="3.2" fill="#F0A500"/>
+        <circle cx="30" cy="-38" r="3.2" fill="#F0A500"/>
+      </g>
+      <!-- Vel (spear) -->
+      <g transform="translate(50,58) rotate(0)">
+        <rect x="-2.2" y="-4" width="4.4" height="32" rx="2" fill="#D9530A"/>
+        <path d="M0,-30 L-8,-4 L8,-4 Z" fill="#F2711C" stroke="#D9530A" stroke-width="1"/>
+        <circle cx="0" cy="26" r="4" fill="#D9530A"/>
+      </g>
+    </svg>
+    <div>
+      <h1>Tiruchendur Trip</h1>
+      <p>23–25 July · food, snacks, tickets, tokens</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="summary" id="summary"></div>
+  <details class="breakdown" id="breakdown"></details>
+
+  <div class="advances-card">
+    <div class="head">
+      <h2>Amount collected</h2>
+    </div>
+    <div class="advance-form">
+      <input type="number" id="advAmount" class="amt" placeholder="₹ total collected" min="0" step="1" inputmode="decimal" style="flex:1;">
+      <button type="button" id="saveAdvanceBtn">Save</button>
+    </div>
+  </div>
+
+  <form id="expenseForm">
+    <h2>Add expense</h2>
+
+    <div class="field">
+      <label for="paidBy">Paid by</label>
+      <input type="text" id="paidBy" placeholder="Who spent the money" required autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label>Trip day</label>
+      <div class="toggle-group" id="dayToggle">
+        <div class="toggle-btn" data-date="2026-07-23">23 Jul</div>
+        <div class="toggle-btn" data-date="2026-07-24">24 Jul</div>
+        <div class="toggle-btn" data-date="2026-07-25">25 Jul</div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category">
+          <option>Food</option>
+          <option>Snacks</option>
+          <option>Tickets</option>
+          <option>Token</option>
+          <option>Travel</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="amount">Amount (₹)</label>
+        <input type="number" id="amount" placeholder="0" min="0" step="1" required inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Payment mode</label>
+      <div class="toggle-group" id="modeToggle">
+        <div class="toggle-btn active" data-mode="GPay">GPay</div>
+        <div class="toggle-btn" data-mode="Cash">Cash</div>
+      </div>
+    </div>
+
+    <button type="submit" class="submit">Add expense</button>
+  </form>
+
+  <div class="list-header">
+    <h2>All expenses</h2>
+    <div class="actions">
+      <button type="button" class="link-btn" id="exportBtn">Export CSV</button>
+      <button type="button" class="link-btn" id="clearBtn">Clear all</button>
+    </div>
+  </div>
+
+  <div id="list"></div>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'tiruchendur_expenses_v2';
+  const ADVANCE_KEY = 'tiruchendur_advance_total_v1';
+  let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let advanceTotal = parseFloat(localStorage.getItem(ADVANCE_KEY) || '0');
+  let selectedMode = 'GPay';
+  const TRIP_DATES = ['2026-07-23', '2026-07-24', '2026-07-25'];
+  let selectedDate = TRIP_DATES.includes(todayISO()) ? todayISO() : TRIP_DATES[0];
+
+  function todayISO() {
+    const d = new Date();
+    return d.toISOString().slice(0, 10);
+  }
+
+  const form = document.getElementById('expenseForm');
+  const modeToggle = document.getElementById('modeToggle');
+  const dayToggle = document.getElementById('dayToggle');
+  const listEl = document.getElementById('list');
+  const summaryEl = document.getElementById('summary');
+  const breakdownEl = document.getElementById('breakdown');
+
+  modeToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('.toggle-btn');
+    if (!btn) return;
+    selectedMode = btn.dataset.mode;
+    [...modeToggle.children].forEach(c => c.classList.toggle('active', c === btn));
+  });
+
+  dayToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('.toggle-btn');
+    if (!btn) return;
+    selectedDate = btn.dataset.date;
+    [...dayToggle.children].forEach(c => c.classList.toggle('active', c === btn));
+  });
+
+  function initDayToggle() {
+    [...dayToggle.children].forEach(c => c.classList.toggle('active', c.dataset.date === selectedDate));
+  }
+  initDayToggle();
+
+  function dayLabel(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+  }
+
+  function saveAdvance() {
+    localStorage.setItem(ADVANCE_KEY, String(advanceTotal));
+  }
+
+  function fmt(n) {
+    return '₹' + Number(n).toLocaleString('en-IN');
+  }
+
+  const CATEGORY_COLORS = {
+    Food: '#F2711C',
+    Snacks: '#F0A500',
+    Tickets: '#7C3AED',
+    Token: '#0F9E8E',
+    Travel: '#2563EB',
+    Other: '#8A7867'
+  };
+  function categoryColor(cat) {
+    return CATEGORY_COLORS[cat] || '#8A7867';
+  }
+
+  function render() {
+    // Summary
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const gpay = expenses.filter(e => e.mode === 'GPay').reduce((s, e) => s + e.amount, 0);
+    const cash = expenses.filter(e => e.mode === 'Cash').reduce((s, e) => s + e.amount, 0);
+    const remaining = advanceTotal - total;
+
+    let summaryHtml = `
+      <div class="total">
+        <div class="label">Total spent</div>
+        <div class="value">${fmt(total)}</div>
+      </div>
+      <div class="card gpay">
+        <div class="label">GPay</div>
+        <div class="value">${fmt(gpay)}</div>
+      </div>
+      <div class="card cash">
+        <div class="label">Cash</div>
+        <div class="value">${fmt(cash)}</div>
+      </div>
+    `;
+    if (advanceTotal > 0) {
+      summaryHtml += `
+        <div class="card collected">
+          <div class="label">Collected</div>
+          <div class="value">${fmt(advanceTotal)}</div>
+        </div>
+        <div class="card ${remaining < 0 ? 'remaining-over' : 'remaining-ok'}">
+          <div class="label">Remaining</div>
+          <div class="value">${fmt(remaining)}</div>
+        </div>
+      `;
+    }
+    summaryEl.innerHTML = summaryHtml;
+
+    // Breakdown by category and by person
+    const byCat = {};
+    const byDay = {};
+    const byPaidBy = {};
+    expenses.forEach(e => {
+      byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+      const dLabel = dayLabel(e.date);
+      byDay[dLabel] = (byDay[dLabel] || 0) + e.amount;
+      byPaidBy[e.paidBy] = (byPaidBy[e.paidBy] || 0) + e.amount;
+    });
+
+    function section(title, obj) {
+      const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) return '';
+      return `<div style="margin-top:10px;font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.3px;">${title}</div>` +
+        entries.map(([k, v]) => `<div class="breakdown-row"><span>${k}</span><span>${fmt(v)}</span></div>`).join('');
+    }
+
+    breakdownEl.innerHTML = `
+      <summary>View breakdown ▾</summary>
+      ${section('By day', byDay)}
+      ${section('By category', byCat)}
+      ${section('Paid by', byPaidBy)}
+    `;
+
+    // List
+    if (!expenses.length) {
+      listEl.innerHTML = '<div class="empty">No expenses yet — add your first one above.</div>';
+      return;
+    }
+
+    const sorted = [...expenses].sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return b.ts - a.ts;
+    });
+    listEl.innerHTML = sorted.map(e => {
+      const timeStr = new Date(e.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      const modeClass = e.mode === 'GPay' ? 'gpay' : 'cash';
+      return `
+        <div class="entry" style="border-left-color:${categoryColor(e.category)}" data-id="${e.id}">
+          <div class="left">
+            <div class="top-line">${e.paidBy}</div>
+            <div class="meta"><span class="tag" style="background:${categoryColor(e.category)}">${e.category}</span>${dayLabel(e.date)}, ${timeStr}</div>
+          </div>
+          <div class="right">
+            <div class="amount">${fmt(e.amount)}</div>
+            <div class="mode ${modeClass}">${e.mode}</div>
+            <button class="del" onclick="deleteEntry('${e.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function deleteEntry(id) {
+    expenses = expenses.filter(e => e.id !== id);
+    save();
+    render();
+  }
+  window.deleteEntry = deleteEntry;
+
+  document.getElementById('saveAdvanceBtn').addEventListener('click', () => {
+    const amtInput = document.getElementById('advAmount');
+    const amount = parseFloat(amtInput.value);
+    if (isNaN(amount) || amount < 0) return;
+    advanceTotal = amount;
+    saveAdvance();
+    render();
+  });
+
+  // Prefill the collected-amount input with the saved value on load
+  if (advanceTotal > 0) {
+    document.getElementById('advAmount').value = advanceTotal;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const paidBy = document.getElementById('paidBy').value.trim();
+    const category = document.getElementById('category').value;
+    const amount = parseFloat(document.getElementById('amount').value);
+
+    if (!paidBy || !amount) return;
+
+    expenses.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      paidBy, category, amount,
+      date: selectedDate,
+      mode: selectedMode,
+      ts: Date.now()
+    });
+
+    save();
+    render();
+    form.reset();
+    document.getElementById('category').value = 'Food';
+    selectedMode = 'GPay';
+    [...modeToggle.children].forEach(c => c.classList.toggle('active', c.dataset.mode === 'GPay'));
+    initDayToggle();
+    document.getElementById('paidBy').focus();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (!expenses.length) return;
+    if (confirm('Delete all logged expenses? This cannot be undone.')) {
+      expenses = [];
+      save();
+      render();
+    }
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    if (!expenses.length) { alert('No expenses to export yet.'); return; }
+    const header = ['Trip Date', 'Time Logged', 'Paid By', 'Category', 'Amount', 'Mode'];
+    const rows = [...expenses].sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts).map(e => {
+      const timeStr = new Date(e.ts).toLocaleTimeString('en-IN');
+      return [dayLabel(e.date), timeStr, e.paidBy, e.category, e.amount, e.mode];
+    });
+    const csv = [header, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tiruchendur-expenses.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  render();
+</script>
+
+</body>
+</html>
